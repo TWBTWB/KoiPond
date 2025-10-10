@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>ASCII Koi Pond</title>
+<style>
+  body {
+    background-color: #000;
+    color: #fff;
+    font-family: monospace;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+  }
+  #pond {
+    border: 1px solid #fff;
+    cursor: pointer;
+    user-select: none;
+    white-space: pre;
+  }
+</style>
+</head>
+<body>
+<pre id="pond"></pre>
+<script>
+  const pondElement = document.getElementById('pond');
+  const pondWidth = 80;
+  const pondHeight = 24;
+
+  let pond = Array(pondHeight).fill(null).map(() => Array(pondWidth).fill(' '));
+  let fishes = [];
+  let food = [];
+
+  pondElement.addEventListener('click', (e) => {
+    const rect = pondElement.getBoundingClientRect();
+    const x = Math.floor((e.clientX - rect.left) / (rect.width / pondWidth));
+    const y = Math.floor((e.clientY - rect.top) / (rect.height / pondHeight));
+    food.push({ x, y, time: 50 });
+  });
+
+  class Fish {
+    constructor() {
+      this.x = Math.random() * pondWidth;
+      this.y = Math.random() * pondHeight;
+      this.vx = Math.random() * 2 - 1;
+      this.vy = Math.random() * 2 - 1;
+      this.character = '><>';
+    }
+
+    update() {
+      if (food.length > 0) {
+        const target = food[0];
+        const dx = target.x - this.x;
+        const dy = target.y - this.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+
+        if (dist < 1) {
+          food.shift();
+        } else {
+          this.vx = (dx / dist) * 0.5;
+          this.vy = (dy / dist) * 0.5;
+        }
+      } else {
+        // Add some randomness to velocity
+        this.vx += (Math.random() - 0.5) * 0.1;
+        this.vy += (Math.random() - 0.5) * 0.1;
+
+        // Clamp velocity
+        const speed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+        if (speed > 1) {
+            this.vx = this.vx / speed;
+            this.vy = this.vy / speed;
+        }
+      }
+
+      this.x += this.vx;
+      this.y += this.vy;
+
+      if (this.x < 0 || this.x >= pondWidth - 3) {
+        this.vx *= -1;
+      }
+      if (this.y < 0 || this.y >= pondHeight) {
+        this.vy *= -1;
+      }
+    }
+  }
+
+  for (let i = 0; i < 5; i++) {
+    fishes.push(new Fish());
+  }
+
+  function render() {
+    // Clear pond
+    pond = Array(pondHeight).fill(null).map(() => Array(pondWidth).fill(' '));
+
+    // Draw fish
+    fishes.forEach(fish => {
+      const x = Math.floor(fish.x);
+      const y = Math.floor(fish.y);
+      if (x >= 0 && x < pondWidth - 2 && y >= 0 && y < pondHeight) {
+        const fishChar = fish.vx < 0 ? '<><' : '><>';
+        pond[y].splice(x, 3, ...fishChar.split(''));
+      }
+    });
+
+    // Draw food
+    food.forEach(f => {
+      if (f.x >= 0 && f.x < pondWidth && f.y >= 0 && f.y < pondHeight) {
+        pond[f.y][f.x] = '.';
+      }
+    });
+
+    pondElement.textContent = pond.map(row => row.join('')).join('\n');
+  }
+
+  function gameLoop() {
+    // Update game state
+    fishes.forEach(fish => fish.update());
+
+    // Update food
+    food.forEach(f => f.time--);
+    food = food.filter(f => f.time > 0);
+
+    // Render the pond
+    render();
+  }
+
+  // Initial render
+  render();
+
+  // Start the game loop
+  setInterval(gameLoop, 100);
+</script>
+</body>
+</html>

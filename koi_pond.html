@@ -90,6 +90,65 @@
     fishes.push(new Fish());
   }
 
+  class Shark {
+    constructor() {
+      this.x = Math.random() * pondWidth;
+      this.y = Math.random() * pondHeight;
+      this.vx = Math.random() * 0.5 - 0.25;
+      this.vy = Math.random() * 0.5 - 0.25;
+      this.character = 'S';
+      this.hunting = false;
+      this.target = null;
+    }
+
+    update() {
+      if (!this.hunting && Math.random() < 0.01 && fishes.length > 0) {
+        this.hunting = true;
+        this.target = fishes[Math.floor(Math.random() * fishes.length)];
+      }
+
+      if (this.hunting && this.target) {
+        if (!fishes.includes(this.target)) {
+          this.hunting = false;
+          this.target = null;
+        } else {
+          const dx = this.target.x - this.x;
+          const dy = this.target.y - this.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+
+          if (dist < 2) {
+            const index = fishes.indexOf(this.target);
+            if (index > -1) {
+              fishes.splice(index, 1);
+              fishes.push(new Fish());
+            }
+            this.hunting = false;
+            this.target = null;
+          } else {
+            this.vx = (dx / dist) * 0.7;
+            this.vy = (dy / dist) * 0.7;
+          }
+        }
+      } else {
+        this.vx += (Math.random() - 0.5) * 0.1;
+        this.vy += (Math.random() - 0.5) * 0.1;
+        const speed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+        if (speed > 0.5) {
+          this.vx = this.vx / speed * 0.5;
+          this.vy = this.vy / speed * 0.5;
+        }
+      }
+
+      this.x += this.vx;
+      this.y += this.vy;
+
+      if (this.x < 0 || this.x >= pondWidth - 1) this.vx *= -1;
+      if (this.y < 0 || this.y >= pondHeight) this.vy *= -1;
+    }
+  }
+
+  const shark = new Shark();
+
   function render() {
     // Clear pond
     pond = Array(pondHeight).fill(null).map(() => Array(pondWidth).fill(' '));
@@ -104,6 +163,13 @@
       }
     });
 
+    // Draw shark
+    const sharkX = Math.floor(shark.x);
+    const sharkY = Math.floor(shark.y);
+    if (sharkX >= 0 && sharkX < pondWidth && sharkY >= 0 && sharkY < pondHeight) {
+      pond[sharkY][sharkX] = shark.character;
+    }
+
     // Draw food
     food.forEach(f => {
       if (f.x >= 0 && f.x < pondWidth && f.y >= 0 && f.y < pondHeight) {
@@ -117,6 +183,7 @@
   function gameLoop() {
     // Update game state
     fishes.forEach(fish => fish.update());
+    shark.update();
 
     // Update food
     food.forEach(f => f.time--);
